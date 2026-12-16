@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5a25d"/><stop offset="1" stop-color="#e8604c"/></linearGradient>
+    <radialGradient id="glow" cx=".25" cy="0" r=".9"><stop offset="0" stop-color="#e8604c" stop-opacity=".18"/><stop offset="1" stop-color="#e8604c" stop-opacity="0"/></radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#281e14" flood-opacity=".10"/></filter>
+  </defs>
+  <rect width="1280" height="560" rx="28" fill="#f6f4f1"/>
+  <rect width="1280" height="560" rx="28" fill="url(#glow)"/>
+
+  <g transform="translate(96 150)">
+    <g transform="translate(0 -6)"><rect width="56" height="56" rx="15" fill="url(#ring)"/>
+      <circle cx="28" cy="30" r="14" fill="none" stroke="#fff" stroke-width="4" opacity=".35"/>
+      <path d="M28 16a14 14 0 1 1-13.3 9.7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <path d="M28 30v-8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="28" cy="30" r="3" fill="#fff"/></g>
+    <text x="74" y="40" font-size="44" font-weight="750" fill="#1d1c1a">Focusly</text>
+    <text x="0" y="122" font-size="40" font-weight="700" fill="#1d1c1a">Do one thing at a time,</text>
+    <text x="0" y="172" font-size="40" font-weight="700" fill="#1d1c1a">and see where your time goes.</text>
+    <text x="0" y="226" font-size="22" fill="#6d6862">Pomodoro cycles · tasks with estimates · rain and waves</text>
+    <text x="0" y="258" font-size="22" fill="#6d6862">Stats and streaks · English, Français, العربية · offline</text>
+    <g transform="translate(0 296)" font-size="17" font-weight="650">
+      <rect width="104" height="38" rx="19" fill="#e8604c"/><text x="52" y="25" text-anchor="middle" fill="#fff">Focus</text>
+      <rect x="114" width="132" height="38" rx="19" fill="#fff" stroke="#e6e1db"/><text x="180" y="25" text-anchor="middle" fill="#6d6862">Short break</text>
+      <rect x="256" width="128" height="38" rx="19" fill="#fff" stroke="#e6e1db"/><text x="320" y="25" text-anchor="middle" fill="#6d6862">Long break</text>
+    </g>
+  </g>
+
+  <g transform="translate(900 280)" filter="url(#sh)">
+    <circle r="210" fill="#fff"/>
+  </g>
+  <g transform="translate(900 280)">
+    <circle r="168" fill="none" stroke="#f1eeea" stroke-width="18"/>
+    <circle r="168" fill="none" stroke="url(#ring)" stroke-width="18" stroke-linecap="round" stroke-dasharray="1055.6" stroke-dashoffset="380" transform="rotate(-90)"/>
+    <circle cx="-129" cy="108" r="9" fill="#fff" stroke="#e8604c" stroke-width="5"/>
+    <text y="22" text-anchor="middle" font-size="82" font-weight="700" fill="#1d1c1a" letter-spacing="-2">09:00</text>
+    <text y="64" text-anchor="middle" font-size="20" fill="#6d6862">Stay with it</text>
+    <g transform="translate(-33 92)" fill="#e8604c"><circle r="5.5"/><circle cx="22" r="5.5"/><circle cx="44" r="5.5" fill="#fff" stroke="#e8604c" stroke-width="2"/><circle cx="66" r="5.5" fill="#f1eeea" stroke="#e6e1db" stroke-width="2"/></g>
+  </g>
+</svg>
