@@ -1,0 +1,11 @@
+{
+  "name": "focusly",
+  "version": "1.0.0",
+  "description": "A calm focus timer with Pomodoro cycles, tasks, ambient sound and stats. No account, no server, works offline.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "python3 -m http.server 8000"
+  }
+}
