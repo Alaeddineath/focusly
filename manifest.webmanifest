@@ -1,0 +1,14 @@
+{
+  "name": "Focusly: focus timer",
+  "short_name": "Focusly",
+  "description": "A calm focus timer with Pomodoro cycles, tasks, ambient sound and stats. Private and offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4f1",
+  "theme_color": "#e8604c",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
