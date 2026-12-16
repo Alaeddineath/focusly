@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-phase="focus">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Focusly · focus timer</title>
+  <meta name="description" content="A calm focus timer: Pomodoro cycles, tasks with estimates, ambient sound and clear stats. Private, offline, no account.">
+  <meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply the saved theme before the first paint, so there is no flash.
+    (function () {
+      try {
+        var p = JSON.parse(localStorage.getItem('focusly.v1.prefs') || '{}');
+        if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skipLink">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-logo"/></svg>
+      <div class="brand-text">
+        <span class="brand-name">Focusly</span>
+        <span class="brand-tag" data-i18n="tagline"></span>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Views">
+      <button class="tab" data-view="timer" aria-pressed="true"><svg aria-hidden="true"><use href="#i-timer"/></svg><span data-i18n="navTimer"></span></button>
+      <button class="tab" data-view="stats" aria-pressed="false"><svg aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="navStats"></span></button>
+    </nav>
+
+    <div class="top-actions">
+      <label class="lang-pick">
+        <svg aria-hidden="true"><use href="#i-globe"/></svg>
+        <select id="langSelect" data-i18n-aria="language"></select>
+      </label>
+      <button class="icon-btn" id="themeBtn" data-i18n-aria="toggleTheme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button class="icon-btn" id="settingsBtn" data-i18n-aria="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- Timer view -->
+    <section id="view-timer" class="view timer-view">
+      <div class="stage card">
+        <div class="phases" role="radiogroup" data-i18n-aria="phaseAria">
+          <button class="phase-pill" role="radio" data-phase="focus"><span data-i18n="focus"></span></button>
+          <button class="phase-pill" role="radio" data-phase="short"><span data-i18n="short"></span></button>
+          <button class="phase-pill" role="radio" data-phase="long"><span data-i18n="long"></span></button>
+        </div>
+
+        <div class="dial" id="dial">
+          <svg class="ring" viewBox="0 0 320 320" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="var(--accent-2)"/>
+                <stop offset="1" stop-color="var(--accent)"/>
+              </linearGradient>
+            </defs>
+            <g id="ticks" class="ticks"></g>
+            <circle class="ring-track" cx="160" cy="160" r="136"/>
+            <circle class="ring-fill" id="ringFill" cx="160" cy="160" r="136" pathLength="1000" stroke="url(#ringGrad)"/>
+            <circle class="ring-dot" id="ringDot" cx="160" cy="24" r="7"/>
+          </svg>
+          <div class="dial-center">
+            <div class="clock" id="clock" role="timer" aria-live="off">25:00</div>
+            <div class="mood" id="mood"></div>
+            <div class="rounds" id="rounds" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="ctrl" id="resetBtn"><svg aria-hidden="true"><use href="#i-reset"/></svg><span class="sr" data-i18n="reset"></span></button>
+          <button class="ctrl main" id="startBtn"><svg aria-hidden="true"><use href="#i-play"/></svg><span id="startLabel" data-i18n="start"></span></button>
+          <button class="ctrl" id="skipBtn"><svg aria-hidden="true"><use href="#i-skip"/></svg><span class="sr" data-i18n="skip"></span></button>
+        </div>
+
+        <div class="now-task" id="nowTask">
+          <span class="now-label" data-i18n="workingOn"></span>
+          <span class="now-title" id="nowTitle"></span>
+        </div>
+        <p class="round-text" id="roundText"></p>
+      </div>
+
+      <div class="side">
+        <div class="card today-card">
+          <div class="card-head">
+            <h2 data-i18n="today"></h2>
+            <span class="pill-soft" id="todaySessions"></span>
+          </div>
+          <div class="goal">
+            <div class="goal-bar"><span id="goalFill"></span></div>
+            <p class="goal-text" id="goalText"></p>
+          </div>
+        </div>
+
+        <div class="card tasks-card">
+          <div class="card-head">
+            <h2 data-i18n="tasks"></h2>
+            <button class="link-btn" id="clearDoneBtn" hidden data-i18n="clearDone"></button>
+          </div>
+          <form class="task-form" id="taskForm" autocomplete="off">
+            <input id="taskInput" maxlength="140" data-i18n-ph="taskPh" data-i18n-aria="taskPh">
+            <div class="stepper" role="group" data-i18n-aria="estimate">
+              <button type="button" class="step" id="estMinus" data-i18n-aria="less"><svg aria-hidden="true"><use href="#i-minus"/></svg></button>
+              <output id="estOut" aria-live="polite">1</output>
+              <button type="button" class="step" id="estPlus" data-i18n-aria="more"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+            </div>
+            <button class="btn primary add" type="submit" data-i18n-aria="addTask"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </form>
+          <ul class="task-list" id="taskList"></ul>
+          <p class="empty-note" id="tasksEmpty" data-i18n="tasksEmpty"></p>
+          <p class="done-count" id="doneCount"></p>
+        </div>
+
+        <div class="card sound-card">
+          <div class="card-head">
+            <h2 data-i18n="sound"></h2>
+            <span class="hint" data-i18n="soundHint"></span>
+          </div>
+          <div class="sound-chips" id="soundChips" role="radiogroup" data-i18n-aria="sound"></div>
+          <label class="volume">
+            <svg aria-hidden="true"><use href="#i-volume"/></svg>
+            <span class="sr" data-i18n="volume"></span>
+            <input type="range" id="volume" min="0" max="1" step="0.01">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats view -->
+    <section id="view-stats" class="view stats-view" hidden>
+      <h1 class="view-title" data-i18n="statsTitle"></h1>
+      <div class="tiles" id="tiles"></div>
+      <div class="stats-grid">
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="last7"></h2></div>
+          <div class="bars" id="bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="heatTitle"></h2></div>
+          <div class="heat-wrap"><div class="heat" id="heat"></div></div>
+          <div class="heat-legend" aria-hidden="true"><span data-i18n="heatLess"></span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span data-i18n="heatMore"></span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="bestHours"></h2></div>
+          <div class="hours" id="hours"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 data-i18n="topTasks"></h2></div>
+          <ul class="top-tasks" id="topTasks"></ul>
+        </div>
+        <div class="card wide">
+          <div class="card-head"><h2 data-i18n="recent"></h2></div>
+          <ul class="recent" id="recent"></ul>
+        </div>
+      </div>
+      <div class="stats-empty" id="statsEmpty" hidden>
+        <svg aria-hidden="true"><use href="#i-chart"/></svg>
+        <p data-i18n="statsEmpty"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><svg aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="privacy"></span></p>
+    <p class="keys" data-i18n="keysHint"></p>
+  </footer>
+
+  <!-- Settings -->
+  <dialog id="settingsDialog" class="sheet" aria-labelledby="settingsTitle">
+    <form id="settingsForm" method="dialog" novalidate>
+      <header class="sheet-head">
+        <h2 id="settingsTitle" data-i18n="settingsTitle"></h2>
+        <button type="button" class="icon-btn" data-close data-i18n-aria="close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <fieldset>
+          <legend data-i18n="lengths"></legend>
+          <div class="len-grid">
+            <label class="field"><span data-i18n="focus"></span><input type="number" name="focus" min="1" max="180" inputmode="numeric" required></label>
+            <label class="field"><span data-i18n="short"></span><input type="number" name="short" min="1" max="60" inputmode="numeric" required></label>
+            <label class="field"><span data-i18n="long"></span><input type="number" name="long" min="1" max="90" inputmode="numeric" required></label>
+          </div>
+          <label class="field inline"><span data-i18n="longEvery"></span><input type="number" name="longEvery" min="2" max="12" inputmode="numeric" required><span data-i18n="longEveryUnit"></span></label>
+          <label class="field inline"><span data-i18n="goal"></span><input type="number" name="goal" min="10" max="960" step="5" inputmode="numeric" required></label>
+          <p class="field-error" id="settingsError" role="alert"></p>
+        </fieldset>
+        <fieldset class="switches">
+          <label class="switch"><input type="checkbox" name="autoBreaks"><span class="track"></span><span data-i18n="autoBreaks"></span></label>
+          <label class="switch"><input type="checkbox" name="autoFocus"><span class="track"></span><span data-i18n="autoFocus"></span></label>
+          <label class="switch"><input type="checkbox" name="chime"><span class="track"></span><span data-i18n="chime"></span></label>
+          <label class="switch"><input type="checkbox" name="notify"><span class="track"></span><span data-i18n="notify"></span></label>
+          <p class="hint" id="notifyHint" hidden data-i18n="notifyDenied"></p>
+        </fieldset>
+        <fieldset>
+          <legend data-i18n="data"></legend>
+          <div class="data-btns">
+            <button type="button" class="btn" id="exportBtn"><svg aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="exportData"></span></button>
+            <button type="button" class="btn" id="importBtn"><svg aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="importData"></span></button>
+            <button type="button" class="btn danger" id="clearBtn"><svg aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearData"></span></button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </div>
+        </fieldset>
+      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn ghost" data-close data-i18n="cancel"></button>
+        <button type="submit" class="btn primary" data-i18n="save"></button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast-zone" id="toasts" aria-live="polite" role="status"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="17" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 17V10.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M13 3.5h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="17" r="2.4" fill="currentColor"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13V9M10 2h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4.5" height="16" rx="1.4" fill="currentColor"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 3.5v5.1h5.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5.5v13a1 1 0 0 0 1.6.8l9-6.5a1 1 0 0 0 0-1.6l-9-6.5A1 1 0 0 0 5 5.5Z" fill="currentColor"/><rect x="17" y="5" width="2.6" height="14" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7 9l5-5 5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c4 0 7-2.8 7-6.8 0-4.2-3.2-6.4-4.4-10.2-2.5 1.6-3.4 4-3.2 6-1.4-.6-2.4-2-2.6-3.4C6.6 8.6 5 11 5 14.2 5 18.2 8 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></symbol>
+  </svg>
+
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="sound.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
